@@ -129,17 +129,54 @@ Updates run about every 5 seconds while Wi‑Fi is connected.
 
 Print `kmb-eta 2.8_ box.stl` for a simple desk enclosure sized for the 2.8" CYD.
 
-## Troubleshooting
+## Common failures and mistakes
+
+These are the problems that usually stop a first flash or first boot.
+
+### Board LED is on, but flashing cannot find the ESP32
+
+A lit screen only means the board has power. Flashing needs a **data** USB cable plugged into the computer. A charge-only cable, a wall charger, or a loose hub connection will not create a serial port.
+
+On macOS the CYD usually appears as `/dev/cu.usbserial-2110`. If `pio device list` shows no USB serial device, reseat the cable, try another cable or port, then update `upload_port` / `monitor_port` in `platformio.ini` if the name is different.
+
+### SD card prepared, but still sitting in the computer reader
+
+The firmware reads images and fonts from the card **in the CYD**, not from the Mac. After copying the files, eject the card, insert it into the CYD, then power the board. Inserting the card after boot does not help: the sketch checks the SD only once at startup and then stops.
+
+### Red screen and serial log `SD Fail`
+
+The card did not mount. Common causes:
+
+- Card not inserted, or inserted after power-on
+- Card not formatted as FAT32
+- `kmb.bmp`, the weather backgrounds, or the `test_*.vlw` fonts copied into a folder instead of the card root
+- Card still in the USB reader
+
+The serial log lists every file it can see on the root. If `kmb.bmp` is missing from that list, the splash cannot draw even if the card mounted.
+
+### White becomes black, and red looks wrong
+
+Some newer CYD panels, including many dual-USB / USB-C boards, boot with inverted colours. The current firmware sets `TFT_INVERSION_ON` in `platformio.ini` for that case. If an older single-USB CYD then looks inverted, change that flag to `TFT_INVERSION_OFF` and flash again.
+
+If the picture is mirrored, shifted, or garbled rather than colour-inverted, the board is probably not the 2.8" ILI9341 CYD pinout used here.
+
+### Splash appears, then the board seems stuck
+
+That is usually first-run Wi‑Fi setup, not a crash. Join the open hotspot **`ESP32 Wifi`**, open `http://192.168.4.1`, and save a **2.4 GHz** network. The ESP32 cannot join 5 GHz Wi‑Fi.
+
+A full `erase` also clears saved Wi‑Fi and routes, so the setup hotspot comes back after an erase.
+
+### Screen stays dark or blank
+
+Confirm the SD files, flash the current firmware, and check the serial log. The backlight is GPIO 21 and is on when driven high. The firmware must keep using `analogWrite(21, …)` for brightness; a later `digitalWrite` does not take the pin back.
+
+### Other checks
 
 | Symptom | What to try |
 | --- | --- |
-| Red screen / `SD Fail` | Reseat the card; confirm FAT32 and files on the root |
-| White then KMB splash, but stuck | Join `ESP32 Wifi` and finish Wi‑Fi setup |
-| Blank / black screen | Confirm SD files; flash the latest firmware; backlight is GPIO 21, active high |
 | No weather / bus data | Check internet access; confirm HKO / KMB APIs reachable |
-| Wrong colours or garbled UI | Board must be the ILI9341 2.8" CYD pinout used in `platformio.ini` |
 | `KMB-ETA.local` not found | Use the IP address instead; some phones need `.local` / mDNS support |
-| Flash port not found | Update `upload_port` in `platformio.ini` |
+| Flash port not found | Confirm a data cable and USB serial device, then update `upload_port` |
 
 ## Data sources
 
